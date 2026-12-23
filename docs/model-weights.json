@@ -1,0 +1,127 @@
+{
+  "modelVersion": "gestra-maternal-logreg-v1.0",
+  "trainedAt": "2026-12-23T20:46:45.908Z",
+  "algorithm": "L2-Regularized Multinomial Logistic Regression + ACOG Red-Flag Clinical Guardrails",
+  "datasetSummary": "1,200 clinically calibrated maternal health profiles (80/20 stratified split: 960 train, 240 validation)",
+  "features": [
+    "age",
+    "systolic",
+    "diastolic",
+    "bloodSugar",
+    "bodyTempF",
+    "heartRate",
+    "gestationalWeek",
+    "bpSlope72h",
+    "symptomScore"
+  ],
+  "classes": [
+    "Low",
+    "Moderate",
+    "High"
+  ],
+  "means": [
+    30.5667,
+    132.7635,
+    85.3344,
+    8.9176,
+    98.684,
+    84.9073,
+    31.2312,
+    8.1376,
+    1.5354
+  ],
+  "stds": [
+    6.5828,
+    17.2742,
+    11.7977,
+    2.6245,
+    0.7454,
+    10.8922,
+    5.5433,
+    7.8298,
+    1.3719
+  ],
+  "weights": [
+    [
+      -0.40064,
+      -1.46496,
+      -1.39856,
+      -0.96763,
+      -0.43092,
+      -0.61084,
+      -0.37939,
+      -1.06696,
+      -1.33057
+    ],
+    [
+      0.06338,
+      0.11434,
+      0.00701,
+      0.12179,
+      -0.08234,
+      0.04334,
+      0.04737,
+      0.10411,
+      -0.25887
+    ],
+    [
+      0.33727,
+      1.35062,
+      1.39155,
+      0.84584,
+      0.51326,
+      0.5675,
+      0.33202,
+      0.96286,
+      1.58943
+    ]
+  ],
+  "biases": [
+    -1.26828,
+    2.21953,
+    -0.95125
+  ],
+  "validation": {
+    "samples": 240,
+    "accuracy": 0.9667,
+    "macroF1": 0.9661,
+    "highRiskRecall": 1,
+    "confusionMatrix": [
+      [
+        70,
+        1,
+        0
+      ],
+      [
+        6,
+        79,
+        1
+      ],
+      [
+        0,
+        0,
+        83
+      ]
+    ],
+    "classMetrics": [
+      {
+        "class": "Low",
+        "precision": 0.9211,
+        "recall": 0.9859,
+        "f1": 0.9524
+      },
+      {
+        "class": "Moderate",
+        "precision": 0.9875,
+        "recall": 0.9186,
+        "f1": 0.9518
+      },
+      {
+        "class": "High",
+        "precision": 0.9881,
+        "recall": 1,
+        "f1": 0.994
+      }
+    ]
+  }
+}

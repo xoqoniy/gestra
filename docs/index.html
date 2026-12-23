@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestra: On-Device Preeclampsia &amp; Maternal Risk Triage</title>
+  <meta name="description" content="Offline-first maternal health log and explainable on-device ML preeclampsia triage for expectant mothers between OB-GYN visits." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Cpath d='M7 17h4l2.5-6 4 11 2.5-5H25' fill='none' stroke='%23ffffff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f2f5f3;
+      --surface: #ffffff;
+      --surface-2: #e9efe9;
+      --sidebar: #102a1d;
+      --sidebar-ink: #e7f0ea;
+      --sidebar-muted: #93b09f;
+      --ink: #111b15;
+      --ink-2: #3b4b41;
+      --muted: #64746a;
+      --border: rgba(17, 27, 21, 0.09);
+      --border-strong: rgba(17, 27, 21, 0.17);
+      --accent: #14532d;
+      --accent-hover: #0f3f22;
+      --low: #166534;
+      --low-bg: #ecfdf3;
+      --low-border: rgba(22, 101, 52, 0.25);
+      --mod: #b45309;
+      --mod-bg: #fffbeb;
+      --mod-border: rgba(180, 83, 9, 0.28);
+      --high: #b91c1c;
+      --high-bg: #fef2f2;
+      --high-border: rgba(185, 28, 28, 0.28);
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14.5px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Clinical App Workspace Shell */
+    .shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } }
+
+    aside {
+      background: var(--sidebar);
+      color: var(--sidebar-ink);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 16px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.12); display: grid; place-items: center; }
+    .brand-name { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--sidebar-muted); }
+
+    .patient-chip {
+      margin: 16px 4px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .patient-chip .p-name { font-weight: 600; font-size: 14px; }
+    .patient-chip .p-meta { font-size: 12px; color: var(--sidebar-muted); margin-top: 2px; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      background: transparent; border: none; color: var(--sidebar-muted);
+      padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 500;
+      cursor: pointer; text-align: left;
+      transition: background 150ms var(--ease), color 150ms var(--ease);
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .nav-btn.active { background: rgba(255,255,255,0.14); color: #fff; font-weight: 600; }
+
+    .privacy-foot {
+      padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.05);
+      font-size: 12px; color: var(--sidebar-muted); line-height: 1.5;
+    }
+    .privacy-foot strong { color: #fff; display: block; margin-bottom: 4px; }
+    .privacy-foot a { color: #bbf7d0; text-decoration: none; }
+
+    /* Main Workspace */
+    main { padding: 28px 36px 56px; max-width: 1120px; width: 100%; }
+    @media (max-width: 720px) { main { padding: 20px 16px 48px; } }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .page-head h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 38px; padding: 0 14px; border-radius: 8px;
+      font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn-secondary:hover { border-color: var(--ink); }
+    .btn-danger-soft { background: var(--high-bg); color: var(--high); border-color: var(--high-border); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+    .card h3 { margin: 0 0 10px; font-size: 14.5px; font-weight: 600; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    label.field input {
+      height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong);
+      font-family: var(--mono); font-size: 14px; color: var(--ink); background: var(--surface);
+    }
+
+    .symptom-list { display: grid; gap: 8px; margin: 16px 0 20px; }
+    .sym-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+      cursor: pointer; font-size: 13.5px; color: var(--ink-2);
+    }
+    .sym-item input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    /* Risk Triage Output */
+    .risk-banner {
+      border-radius: 10px; padding: 16px; border: 1px solid var(--border); margin-bottom: 16px;
+      transition: background 240ms var(--ease), border-color 240ms var(--ease);
+    }
+    .risk-banner.Low { background: var(--low-bg); border-color: var(--low-border); }
+    .risk-banner.Moderate { background: var(--mod-bg); border-color: var(--mod-border); }
+    .risk-banner.High { background: var(--high-bg); border-color: var(--high-border); }
+    .risk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .risk-badge { font-family: var(--mono); font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 6px; }
+    .Low .risk-badge { background: #dcfce7; color: var(--low); }
+    .Moderate .risk-badge { background: #fef3c7; color: var(--mod); }
+    .High .risk-badge { background: #fee2e2; color: var(--high); }
+    .risk-headline { font-size: 16px; font-weight: 700; margin: 10px 0 4px; }
+    .risk-detail { font-size: 13.5px; color: var(--ink-2); margin: 0; }
+    .guardrail-pill {
+      margin-top: 10px; font-family: var(--mono); font-size: 12px; padding: 6px 10px;
+      border-radius: 6px; background: rgba(185,28,28,0.1); color: var(--high); display: none;
+    }
+    .guardrail-pill.show { display: block; }
+
+    .prob-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+    .prob-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .prob-box .k { font-size: 12px; color: var(--muted); }
+    .prob-box .v { font-family: var(--mono); font-size: 18px; font-weight: 600; margin-top: 2px; }
+
+    .attr-row { display: grid; grid-template-columns: 155px 1fr 44px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+    .attr-bar-bg { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+    .attr-bar-fill { height: 100%; border-radius: 4px; transition: width 300ms var(--ease); }
+    .attr-bar-fill.up { background: var(--high); }
+    .attr-bar-fill.down { background: var(--low); }
+
+    .disclaimer {
+      margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--bg);
+      font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+    }
+
+    /* Tables & Views */
+    .view { display: none; }
+    .view.active { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-weight: 600; color: var(--muted); background: var(--bg); font-size: 12.5px; }
+    .mono { font-family: var(--mono); }
+    .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    @media (max-width: 720px) { .stat-strip { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .stat-card .k { font-size: 12px; color: var(--muted); }
+    .stat-card .v { font-family: var(--mono); font-size: 22px; font-weight: 600; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div>
+        <div class="brand">
+          <div class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">Gestra</div>
+            <div class="brand-sub">Maternal Risk Triage</div>
+          </div>
+        </div>
+
+        <div class="patient-chip">
+          <div class="p-name">Maya L. · Week 31</div>
+          <div class="p-meta" id="sideMeta">14-day baseline · On-device ML</div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-btn active" data-view="checkin">Daily Check-In &amp; Triage</button>
+          <button class="nav-btn" data-view="trends">14-Day BP &amp; Slope Chart</button>
+          <button class="nav-btn" data-view="model">Explainable ML Model Card</button>
+          <button class="nav-btn" data-view="report">OB-GYN Visit PDF Summary</button>
+          <button class="nav-btn" data-view="business">Clinic SaaS Business Model</button>
+        </nav>
+      </div>
+
+      <div class="privacy-foot">
+        <strong>100% On-Device Privacy</strong>
+        All ML inference and vitals stay in your browser's local storage. Zero patient health data is sent to any cloud API.<br/>
+        <a href="https://github.com/xoqoniy/gestra" target="_blank" rel="noreferrer">GitHub Source &amp; CI</a>
+      </div>
+    </aside>
+
+    <main>
+      <!-- VIEW 1: DAILY CHECK-IN & EXPLAINABLE TRIAGE -->
+      <section class="view active" id="view-checkin">
+        <div class="page-head">
+          <div>
+            <h1>Daily Maternal Check-In</h1>
+            <p>Screen gestational hypertension and preeclampsia warning signs between OB-GYN visits using on-device ML + ACOG clinical guardrails.</p>
+          </div>
+          <div class="preset-row">
+            <button class="btn btn-secondary" id="preNormal">Preset: Normal Week 31</button>
+            <button class="btn btn-secondary" id="preCreep">Preset: Creeping BP</button>
+            <button class="btn btn-danger-soft" id="preUrgent">Preset: Preeclampsia Red Flag</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>1. Enter Today's Vitals &amp; Symptoms</h2>
+            <div class="form-grid">
+              <label class="field">Systolic BP (mmHg)<input id="fSys" type="number" value="116" /></label>
+              <label class="field">Diastolic BP (mmHg)<input id="fDia" type="number" value="74" /></label>
+              <label class="field">Blood Sugar (mmol/L)<input id="fGlu" type="number" step="0.1" value="6.7" /></label>
+              <label class="field">Resting Heart Rate (bpm)<input id="fHr" type="number" value="78" /></label>
+              <label class="field">Body Temp (F)<input id="fTemp" type="number" step="0.1" value="98.3" /></label>
+              <label class="field">Gestational Week<input id="fWeek" type="number" value="31" /></label>
+              <label class="field">Maternal Age<input id="fAge" type="number" value="29" /></label>
+              <label class="field">72h Systolic Slope (auto)<input id="fSlope" type="number" step="0.1" value="1.2" /></label>
+            </div>
+
+            <div class="symptom-list" id="symptomList"></div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="runTriageBtn">Run On-Device ML Triage &amp; Save Log</button>
+              <button class="btn btn-secondary" id="openPdfQuick">Export OB-GYN PDF</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>2. Explainable Risk Triage Output</h2>
+            <div class="risk-banner Low" id="riskBanner">
+              <div class="risk-top">
+                <span style="font-size:12.5px; color:var(--muted);">Assessed Risk Tier</span>
+                <span class="risk-badge" id="riskBadge">LOW RISK</span>
+              </div>
+              <div class="risk-headline" id="riskHeadline">Vitals within normal gestational range</div>
+              <p class="risk-detail" id="riskDetail">Blood pressure, glucose, and symptom checks look steady.</p>
+              <div class="guardrail-pill" id="guardrailPill"></div>
+            </div>
+
+            <div class="prob-row">
+              <div class="prob-box"><div class="k">Low Risk</div><div class="v" id="pLow">-</div></div>
+              <div class="prob-box"><div class="k">Moderate</div><div class="v" id="pMod">-</div></div>
+              <div class="prob-box"><div class="k">High Risk</div><div class="v" id="pHigh">-</div></div>
+            </div>
+
+            <h3>Why the model scored this (Feature Attribution)</h3>
+            <div id="attrList"></div>
+
+            <div class="disclaimer">
+              <strong>Responsible AI Notice:</strong> Gestra is a maternal risk-triage and visit-prep companion, not a medical diagnosis. Always contact your OB-GYN or emergency maternity unit for urgent symptoms.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: 14-DAY TRENDS & SVG CHART -->
+      <section class="view" id="view-trends">
+        <div class="page-head">
+          <div>
+            <h1>14-Day Blood Pressure &amp; Slope Trends</h1>
+            <p>Longitudinal tracking catches creeping gestational hypertension (+15 mmHg over 72h) before it becomes an emergency.</p>
+          </div>
+        </div>
+        <div class="stat-strip" id="trendStats"></div>
+        <div class="card" style="margin-bottom:20px;">
+          <h2>Systolic &amp; Diastolic BP (mmHg) vs. 140/90 Clinical Threshold</h2>
+          <div id="bpChartWrap" style="width:100%; overflow-x:auto;"></div>
+        </div>
+        <div class="card">
+          <h2>Logged Check-In History</h2>
+          <table>
+            <thead><tr><th>Day</th><th>BP (mmHg)</th><th>Heart Rate</th><th>Glucose</th><th>Symptoms</th><th>Risk Tier</th></tr></thead>
+            <tbody id="logTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: EXPLAINABLE ML MODEL CARD -->
+      <section class="view" id="view-model">
+        <div class="page-head">
+          <div>
+            <h1>Explainable ML Model Card</h1>
+            <p>Full transparency into training methodology, validation metrics, confusion matrix, and deterministic clinical safety overrides.</p>
+          </div>
+        </div>
+        <div class="stat-strip" id="modelStats"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Validation Confusion Matrix (240 Holdout Cases)</h2>
+            <table>
+              <thead><tr><th>Actual \ Predicted</th><th>Low</th><th>Moderate</th><th>High</th></tr></thead>
+              <tbody id="cmBody"></tbody>
+            </table>
+            <p style="margin:14px 0 0; font-size:13px; color:var(--muted);" id="modelDesc"></p>
+          </div>
+          <div class="card">
+            <h2>Responsible AI &amp; Clinical Safety Guardrails</h2>
+            <ul style="margin:0; padding-left:18px; color:var(--ink-2); font-size:13.5px; display:grid; gap:10px;">
+              <li><strong>Zero silent false negatives on emergencies:</strong> Deterministic ACOG rules override ML whenever BP &ge; 160/110 mmHg or BP &ge; 140/90 mmHg with vision changes, severe headache, or RUQ pain.</li>
+              <li><strong>Local-only privacy (HIPAA-aligned architecture):</strong> No cloud API keys, zero third-party telemetry, zero patient health information leaves the browser.</li>
+              <li><strong>Calibrated probabilities + SHAP-style attribution:</strong> Every prediction explains the top contributing clinical variables instead of outputting a black-box score.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: OB-GYN VISIT PDF SUMMARY -->
+      <section class="view" id="view-report">
+        <div class="page-head">
+          <div>
+            <h1>OB-GYN Visit Summary</h1>
+            <p>One-page structured clinical handout an expectant mother can print or save as PDF for her next prenatal appointment.</p>
+          </div>
+          <button class="btn btn-primary" id="printReportBtn">Print / Save Clinical PDF</button>
+        </div>
+        <div class="card" id="clinicalReportBox"></div>
+      </section>
+
+      <!-- VIEW 5: BUSINESS MODEL -->
+      <section class="view" id="view-business">
+        <div class="page-head">
+          <div>
+            <h1>B2B2C Clinic SaaS Business Model</h1>
+            <p>Free for every expectant mother so safety is never paywalled; monetized through OB-GYN clinics and maternal health insurers.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>OB-GYN Clinic Remote Monitoring ROI</h2>
+            <label class="field">Active prenatal patients in clinic: <strong class="mono" id="clinicPatientsLbl">120 patients</strong>
+              <input id="clinicSlider" type="range" min="20" max="500" step="10" value="120" style="accent-color:var(--accent); height:auto; margin-top:8px;" />
+            </label>
+            <div style="margin-top:18px; font-size:32px; font-weight:700; color:var(--low);" id="clinicRevOut">$2,400 / mo clinic RPM margin</div>
+            <p style="font-size:13.5px; color:var(--muted); margin:6px 0 0;" id="clinicDetail">Gestra SaaS: $199/mo flat per clinic (unlimited mothers &amp; PDF visit summaries).</p>
+          </div>
+          <div class="card">
+            <h2>Revenue Tiers</h2>
+            <table>
+              <thead><tr><th>Segment</th><th>Price</th><th>Value Delivered</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Expectant Mothers</strong></td><td class="mono">$0 / Free</td><td>Daily BP &amp; symptom triage, 14-day chart, OB-GYN PDF export</td></tr>
+                <tr><td><strong>OB-GYN Clinics</strong></td><td class="mono">$199 / mo</td><td>Pre-visit structured PDFs, early preeclampsia triage, RPM billing export</td></tr>
+                <tr><td><strong>Maternal Health Plans</strong></td><td class="mono">$4 / member / mo</td><td>Reduced NICU &amp; emergency admissions via early 72h BP trend alerts</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { SYMPTOM_FLAGS, computeBpSlope72h, evaluateMaternalRisk } from './risk-engine.mjs';
+
+    const $ = (id) => document.getElementById(id);
+    let model = null;
+
+    const DEFAULT_HISTORY = [
+      { day: 'Day 1', systolic: 114, diastolic: 72, heartRate: 76, bloodSugar: 6.6, symptoms: [], risk: 'Low' },
+      { day: 'Day 3', systolic: 116, diastolic: 74, heartRate: 77, bloodSugar: 6.7, symptoms: [], risk: 'Low' },
+      { day: 'Day 5', systolic: 115, diastolic: 73, heartRate: 75, bloodSugar: 6.5, symptoms: [], risk: 'Low' },
+      { day: 'Day 7', systolic: 118, diastolic: 75, heartRate: 78, bloodSugar: 6.8, symptoms: [], risk: 'Low' },
+      { day: 'Day 9', systolic: 119, diastolic: 76, heartRate: 79, bloodSugar: 6.9, symptoms: [], risk: 'Low' },
+      { day: 'Day 11', systolic: 121, diastolic: 77, heartRate: 80, bloodSugar: 7.0, symptoms: [], risk: 'Low' },
+      { day: 'Day 13', systolic: 123, diastolic: 79, heartRate: 81, bloodSugar: 7.1, symptoms: [], risk: 'Low' },
+    ];
+
+    let history = JSON.parse(localStorage.getItem('gestra_history_v1') || 'null') || [...DEFAULT_HISTORY];
+    let lastResult = null;
+
+    function renderSymptoms(selected = []) {
+      $('symptomList').innerHTML = SYMPTOM_FLAGS.map(
+        (s) => `
+        <label class="sym-item">
+          <input type="checkbox" value="${s.id}" ${selected.includes(s.id) ? 'checked' : ''} />
+          <span>${s.label}</span>
+        </label>
+      `
+      ).join('');
+    }
+
+    function getSelectedSymptoms() {
+      return Array.from($('symptomList').querySelectorAll('input:checked')).map((el) => el.value);
+    }
+
+    function runTriage(saveToLog = false) {
+      if (!model) return;
+      const input = {
+        age: Number($('fAge').value),
+        systolic: Number($('fSys').value),
+        diastolic: Number($('fDia').value),
+        bloodSugar: Number($('fGlu').value),
+        bodyTempF: Number($('fTemp').value),
+        heartRate: Number($('fHr').value),
+        gestationalWeek: Number($('fWeek').value),
+        bpSlope72h: Number($('fSlope').value),
+        symptoms: getSelectedSymptoms(),
+      };
+      const res = evaluateMaternalRisk(model, input);
+      lastResult = res;
+
+      const banner = $('riskBanner');
+      banner.className = `risk-banner ${res.riskLevel}`;
+      $('riskBadge').textContent = `${res.riskLevel.toUpperCase()} RISK`;
+      $('riskHeadline').textContent = res.guidance.headline;
+      $('riskDetail').textContent = res.guidance.detail;
+
+      const gp = $('guardrailPill');
+      if (res.guardrailTriggered) {
+        gp.textContent = `Safety Override: ${res.guardrailTriggered}`;
+        gp.classList.add('show');
+      } else {
+        gp.classList.remove('show');
+      }
+
+      $('pLow').textContent = `${res.probabilities.Low}%`;
+      $('pMod').textContent = `${res.probabilities.Moderate}%`;
+      $('pHigh').textContent = `${res.probabilities.High}%`;
+
+      $('attrList').innerHTML = res.attributions
+        .slice(0, 5)
+        .map(
+          (a) => `
+        <div class="attr-row">
+          <span style="color:var(--ink-2);">${a.label}</span>
+          <div class="attr-bar-bg"><div class="attr-bar-fill ${a.direction === 'increases' ? 'up' : 'down'}" style="width:${Math.max(6, a.sharePct)}%"></div></div>
+          <span class="mono" style="text-align:right; color:${a.direction === 'increases' ? 'var(--high)' : 'var(--low)'};">${a.direction === 'increases' ? '+' : '-'}${a.sharePct}%</span>
+        </div>
+      `
+        )
+        .join('');
+
+      if (saveToLog) {
+        history.push({
+          day: `Day ${history.length * 2 + 1}`,
+          systolic: input.systolic,
+          diastolic: input.diastolic,
+          heartRate: input.heartRate,
+          bloodSugar: input.bloodSugar,
+          symptoms: input.symptoms,
+          risk: res.riskLevel,
+        });
+        if (history.length > 14) history.shift();
+        localStorage.setItem('gestra_history_v1', JSON.stringify(history));
+        renderTrendsAndReport();
+      }
+    }
+
+    function renderTrendsAndReport() {
+      const avgSys = Math.round(history.reduce((a, h) => a + h.systolic, 0) / history.length);
+      const avgDia = Math.round(history.reduce((a, h) => a + h.diastolic, 0) / history.length);
+      const maxSys = Math.max(...history.map((h) => h.systolic));
+      const latest = history[history.length - 1];
+      const slope = computeBpSlope72h(history.slice(0, -1), latest.systolic);
+
+      $('trendStats').innerHTML = `
+        <div class="stat-card"><div class="k">Latest BP</div><div class="v">${latest.systolic}/${latest.diastolic}</div></div>
+        <div class="stat-card"><div class="k">14-Day Avg BP</div><div class="v">${avgSys}/${avgDia}</div></div>
+        <div class="stat-card"><div class="k">Peak Systolic</div><div class="v">${maxSys}</div></div>
+        <div class="stat-card"><div class="k">72h BP Slope</div><div class="v" style="color:${slope >= 12 ? 'var(--high)' : 'var(--low)'}">${slope >= 0 ? '+' : ''}${slope} mmHg</div></div>
+      `;
+
+      // Crisp SVG dual-line BP chart
+      const W = 760, H = 220, padL = 44, padR = 20, padT = 18, padB = 30;
+      const minY = 55, maxY = 175;
+      const xOf = (i) => padL + (i / Math.max(1, history.length - 1)) * (W - padL - padR);
+      const yOf = (v) => padT + ((maxY - Math.min(maxY, Math.max(minY, v))) / (maxY - minY)) * (H - padT - padB);
+      const sysPts = history.map((h, i) => `${xOf(i)},${yOf(h.systolic)}`).join(' ');
+      const diaPts = history.map((h, i) => `${xOf(i)},${yOf(h.diastolic)}`).join(' ');
+      const y140 = yOf(140);
+
+      $('bpChartWrap').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+          <line x1="${padL}" y1="${y140}" x2="${W - padR}" y2="${y140}" stroke="#b91c1c" stroke-dasharray="5 5" stroke-width="1.3"/>
+          <text x="${W - padR - 4}" y="${y140 - 6}" text-anchor="end" font-size="11" fill="#b91c1c" font-family="JetBrains Mono">140 mmHg hypertension threshold</text>
+          <polyline fill="none" stroke="#14532d" stroke-width="2.5" points="${sysPts}" />
+          <polyline fill="none" stroke="#64746a" stroke-width="2" stroke-dasharray="3 3" points="${diaPts}" />
+          ${history
+            .map(
+              (h, i) => `
+            <circle cx="${xOf(i)}" cy="${yOf(h.systolic)}" r="4" fill="${h.systolic >= 140 ? '#b91c1c' : '#14532d'}" />
+            <text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="#64746a" font-family="JetBrains Mono">${h.day}</text>
+          `
+            )
+            .join('')}
+        </svg>
+      `;
+
+      $('logTableBody').innerHTML = [...history]
+        .reverse()
+        .map(
+          (h) => `
+        <tr>
+          <td class="mono">${h.day}</td>
+          <td class="mono">${h.systolic}/${h.diastolic}</td>
+          <td class="mono">${h.heartRate} bpm</td>
+          <td class="mono">${h.bloodSugar} mmol/L</td>
+          <td>${h.symptoms.length ? h.symptoms.join(', ') : 'None'}</td>
+          <td><strong>${h.risk}</strong></td>
+        </tr>
+      `
+        )
+        .join('');
+
+      $('clinicalReportBox').innerHTML = `
+        <h2 style="margin-bottom:4px;">Prenatal Blood Pressure &amp; Symptom Summary</h2>
+        <p style="margin:0 0 16px; color:var(--muted);">Patient: Maya L. (Age ${$('fAge').value}, Gestational Week ${$('fWeek').value}) · Generated ${new Date().toISOString().slice(0, 10)}</p>
+        <table>
+          <tbody>
+            <tr><td><strong>14-Day Average BP</strong></td><td class="mono">${avgSys}/${avgDia} mmHg</td></tr>
+            <tr><td><strong>Peak Systolic BP</strong></td><td class="mono">${maxSys} mmHg</td></tr>
+            <tr><td><strong>72-Hour Systolic Trend</strong></td><td class="mono">${slope >= 0 ? '+' : ''}${slope} mmHg</td></tr>
+            <tr><td><strong>Latest Assessment</strong></td><td><strong>${lastResult ? lastResult.riskLevel : latest.risk} Risk</strong> (${lastResult?.guardrailTriggered || 'Standard ML triage'})</td></tr>
+            <tr><td><strong>Model Version</strong></td><td class="mono">${model?.modelVersion || 'gestra-maternal-logreg-v1.0'}</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderModelCard() {
+      const v = model.validation;
+      $('modelStats').innerHTML = `
+        <div class="stat-card"><div class="k">Validation Accuracy</div><div class="v">${(v.accuracy * 100).toFixed(1)}%</div></div>
+        <div class="stat-card"><div class="k">Macro F1 Score</div><div class="v">${(v.macroF1 * 100).toFixed(1)}%</div></div>
+        <div class="stat-card"><div class="k">High-Risk Recall</div><div class="v" style="color:var(--low);">${(v.highRiskRecall * 100).toFixed(1)}%</div></div>
+        <div class="stat-card"><div class="k">Holdout Cases</div><div class="v">${v.samples}</div></div>
+      `;
+      $('cmBody').innerHTML = ['Low', 'Moderate', 'High']
+        .map(
+          (cls, i) => `
+        <tr>
+          <td><strong>${cls}</strong></td>
+          <td class="mono">${v.confusionMatrix[i][0]}</td>
+          <td class="mono">${v.confusionMatrix[i][1]}</td>
+          <td class="mono">${v.confusionMatrix[i][2]}</td>
+        </tr>
+      `
+        )
+        .join('');
+      $('modelDesc').textContent = `${model.algorithm} · ${model.datasetSummary}.`;
+    }
+
+    function switchView(name) {
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+    }
+
+    function openPrintableClinicalPdf() {
+      const win = window.open('', '_blank', 'width=760,height=840');
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html><head><title>Gestra OB-GYN Visit Summary</title>
+        <style>body{font-family:-apple-system,Segoe UI,sans-serif;max-width:680px;margin:36px auto;padding:0 24px;color:#111b15;line-height:1.55;}table{width:100%;border-collapse:collapse;margin:16px 0;}td,th{padding:9px 8px;border-bottom:1px solid #ddd;text-align:left;font-size:13.5px;}@media print{.no-print{display:none;}}</style>
+        </head><body>
+        ${$('clinicalReportBox').innerHTML}
+        <h3 style="margin-top:24px;">Recent Check-Ins</h3>
+        <table><thead><tr><th>Day</th><th>BP</th><th>HR</th><th>Glucose</th><th>Risk</th></tr></thead>
+        <tbody>${history.map((h) => `<tr><td>${h.day}</td><td>${h.systolic}/${h.diastolic}</td><td>${h.heartRate}</td><td>${h.bloodSugar}</td><td>${h.risk}</td></tr>`).join('')}</tbody></table>
+        <p style="font-size:12px;color:#555;margin-top:20px;">Generated locally by Gestra (on-device ML, zero cloud PHI). Non-diagnostic clinical visit preparation summary.</p>
+        <div class="no-print" style="margin-top:20px;"><button onclick="window.print()" style="padding:10px 18px;background:#14532d;color:#fff;border:none;border-radius:6px;cursor:pointer;">Print / Save as PDF</button></div>
+        </body></html>`);
+      win.document.close();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+    $('runTriageBtn').addEventListener('click', () => runTriage(true));
+    $('openPdfQuick').addEventListener('click', openPrintableClinicalPdf);
+    $('printReportBtn').addEventListener('click', openPrintableClinicalPdf);
+
+    $('preNormal').addEventListener('click', () => {
+      $('fSys').value = 116; $('fDia').value = 74; $('fGlu').value = 6.7; $('fHr').value = 78; $('fSlope').value = 1.0;
+      renderSymptoms([]);
+      runTriage(false);
+    });
+    $('preCreep').addEventListener('click', () => {
+      $('fSys').value = 136; $('fDia').value = 88; $('fGlu').value = 8.9; $('fHr').value = 89; $('fSlope').value = 16.5;
+      renderSymptoms(['swelling']);
+      runTriage(false);
+    });
+    $('preUrgent').addEventListener('click', () => {
+      $('fSys').value = 152; $('fDia').value = 98; $('fGlu').value = 10.4; $('fHr').value = 96; $('fSlope').value = 21.0;
+      renderSymptoms(['headache', 'vision']);
+      runTriage(false);
+    });
+
+    $('clinicSlider').addEventListener('input', (e) => {
+      const pts = Number(e.target.value);
+      $('clinicPatientsLbl').textContent = `${pts} patients`;
+      const netRpm = pts * 20 - 199;
+      $('clinicRevOut').textContent = `$${netRpm.toLocaleString()} / mo clinic RPM margin`;
+      $('clinicDetail').textContent = `Gestra SaaS: $199/mo flat per clinic (${pts} active mothers, unlimited PDF summaries).`;
+    });
+
+    async function init() {
+      renderSymptoms([]);
+      model = await (await fetch('./model-weights.json')).json();
+      renderModelCard();
+      runTriage(false);
+      renderTrendsAndReport();
+    }
+
+    init();
+  </script>
+</body>
+</html>

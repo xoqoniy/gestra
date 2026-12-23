@@ -1,0 +1,19 @@
+name: Gestra CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  train-and-test-ml:
+    name: Train Maternal Risk ML Model & Run Clinical Guardrail Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run train
+      - run: npm test

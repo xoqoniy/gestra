@@ -1,0 +1,11 @@
+{
+  "name": "gestra",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first preeclampsia and gestational risk triage with explainable on-device ML for expectant mothers",
+  "scripts": {
+    "train": "node scripts/train-model.mjs",
+    "test": "node --test test/gestra.test.mjs"
+  }
+}
