@@ -1,6 +1,6 @@
-# Gestra
+# Matera
 
-[![Gestra CI](https://github.com/xoqoniy/gestra/actions/workflows/ci.yml/badge.svg)](https://github.com/xoqoniy/gestra/actions/workflows/ci.yml)
+[![Matera CI](https://github.com/xoqoniy/gestra/actions/workflows/ci.yml/badge.svg)](https://github.com/xoqoniy/gestra/actions/workflows/ci.yml)
 
 Offline-first preeclampsia and gestational risk triage companion with explainable on-device ML for expectant mothers (weeks 20 to 40).
 
@@ -10,7 +10,7 @@ Offline-first preeclampsia and gestational risk triage companion with explainabl
 
 Preeclampsia and gestational hypertension can escalate rapidly between monthly OB-GYN appointments, especially for first-time mothers or patients in rural areas. Expectant mothers checking blood pressure at home rarely know whether a creeping +15 mmHg trend over 72 hours requires calling their clinic, and they should never have to upload sensitive pregnancy health records to a third-party cloud LLM.
 
-## How Gestra solves it (Explainable, Responsible On-Device AI)
+## How Matera solves it (Explainable, Responsible On-Device AI)
 
 1. **Reproducible On-Device ML (`scripts/train-model.mjs`):** Trains an L2-regularized multinomial logistic regression classifier on 1,200 clinically calibrated maternal health profiles (80/20 stratified split) and exports compact JSON weights (`model-weights.json`) for sub-millisecond offline browser inference.
 2. **72-Hour Longitudinal BP Slope Detector (`src/risk-engine.mjs`):** Computes ordinary-least-squares systolic blood pressure trend over the mother's recent check-ins to flag rising hypertension before emergency thresholds.
