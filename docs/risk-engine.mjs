@@ -83,6 +83,7 @@ export function evaluateMaternalRisk(model, input) {
   const preeclampsiaCombo =
     (vector.systolic >= 140 || vector.diastolic >= 90) &&
     (symptoms.includes('vision') || symptoms.includes('ruqPain') || symptoms.includes('headache'));
+  const multiSymptomAlert = symptomScore >= 3;
   const steepCreep = vector.bpSlope72h >= 15 && vector.systolic >= 134;
 
   let guardrailTriggered = null;
@@ -94,6 +95,9 @@ export function evaluateMaternalRisk(model, input) {
   } else if (preeclampsiaCombo) {
     finalClassIdx = 2;
     guardrailTriggered = 'ACOG Preeclampsia Red-Flag Guardrail (BP >=140/90 + neurological/organ symptom)';
+  } else if (multiSymptomAlert && finalClassIdx < 1) {
+    finalClassIdx = 1;
+    guardrailTriggered = 'Multi-Symptom Clinical Guardrail (multiple preeclampsia symptoms logged)';
   } else if (steepCreep && finalClassIdx < 1) {
     finalClassIdx = 1;
     guardrailTriggered = '72-Hour Rising BP Trend Guardrail (+15 mmHg creep)';

@@ -98,8 +98,8 @@
     /* Subtle real-time arterial pulse indicator over the 3D heart */
     .heart-hotspot {
       position: absolute;
-      right: 26%;
-      top: 54%;
+      right: 24.5%;
+      top: 47%;
       width: 24px;
       height: 24px;
       pointer-events: none;
@@ -120,18 +120,19 @@
 
     .hero-nav {
       position: relative; z-index: 5;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 24px 36px; gap: 20px;
+      display: flex; align-items: center; justify-content: flex-start;
+      padding: 24px 36px; gap: 36px;
     }
     .brand {
       display: inline-flex; align-items: center; gap: 10px;
       font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em;
     }
     .brand:hover { text-decoration: none; }
-    .nav-links { display: flex; gap: 28px; font-size: 14.5px; font-weight: 500; }
+    .nav-links { display: flex; gap: 24px; font-size: 14.5px; font-weight: 500; }
     .nav-links a { color: var(--ink-2); }
     .nav-links a:hover { color: var(--ink); text-decoration: none; }
     .nav-pill {
+      margin-left: auto;
       display: inline-flex; align-items: center; gap: 8px;
       padding: 10px 18px; border-radius: 999px; background: #ffffff;
       color: var(--ink); font-size: 14px; font-weight: 600;
@@ -231,40 +232,51 @@
     .preset-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
     .triage-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 24px; align-items: start; }
     @media (max-width: 920px) { .triage-grid { grid-template-columns: 1fr; } }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; }
-    .card h3 { margin: 0 0 16px; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; }
+    .card h3 { margin: 0 0 20px; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
 
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
-    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); font-weight: 500; }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
     label.field input {
-      height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong);
-      font-family: var(--mono); font-size: 14px; color: var(--ink); background: var(--surface-2);
+      height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong);
+      font-family: var(--mono); font-size: 14px; color: var(--ink); background: #f8fafc;
     }
-    .symptom-list { display: grid; gap: 8px; margin: 16px 0 20px; }
+    .symptom-list { display: flex; flex-direction: column; margin: 22px 0 24px; border-top: 1px solid var(--border); }
     .sym-item {
-      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-      border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+      display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+      border-bottom: 1px solid var(--border); background: transparent;
       cursor: pointer; font-size: 14px; color: var(--ink-2);
+      transition: color 140ms var(--ease);
     }
+    .sym-item:hover { color: var(--ink); }
     .sym-item input { accent-color: var(--blue-dark); width: 16px; height: 16px; }
+    .save-feedback {
+      margin-top: 12px; font-size: 13.5px; color: var(--low); font-weight: 500;
+      display: none; align-items: center; gap: 8px;
+    }
+    .save-feedback.show { display: flex; }
 
     /* Fixed semicircular risk gauge with zero overlap */
-    .gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 4px 0 18px; }
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 6px 0 22px; }
     .gauge-arc { transition: stroke-dashoffset 480ms var(--ease), stroke 320ms var(--ease); }
     .gauge-probs {
-      display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
-      margin-top: 8px; font-family: var(--mono); font-size: 12.5px; color: var(--muted);
+      display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;
+      margin-top: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted);
     }
     .gauge-probs span strong { color: var(--ink); font-weight: 600; }
 
     .risk-banner {
-      border-radius: 14px; padding: 16px; border: 1px solid var(--border); margin-bottom: 18px;
+      border: none;
+      border-left: 3.5px solid var(--low);
+      border-radius: 0 12px 12px 0;
+      padding: 16px 20px;
+      margin-bottom: 24px;
       transition: background 260ms var(--ease), border-color 260ms var(--ease);
     }
-    .risk-banner.Low { background: var(--low-bg); border-color: var(--low-border); }
-    .risk-banner.Moderate { background: var(--mod-bg); border-color: var(--mod-border); }
-    .risk-banner.High { background: var(--high-bg); border-color: var(--high-border); }
+    .risk-banner.Low { background: #f3fbf6; border-left-color: var(--low); }
+    .risk-banner.Moderate { background: #fffbeb; border-left-color: var(--mod); }
+    .risk-banner.High { background: #fef2f2; border-left-color: var(--high); }
     .risk-headline { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
     .risk-detail { font-size: 14px; color: var(--ink-2); margin: 0; }
     .guardrail-pill {
@@ -315,7 +327,18 @@
 
       <nav class="hero-nav">
         <a class="brand" href="#">
-          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2563eb"/><path d="M6 17h4.5l2.5-6.5 4 11.5 2.5-5H26" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+            <defs>
+              <linearGradient id="gMark" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2563eb"/>
+                <stop offset="100%" stop-color="#0ea5e9"/>
+              </linearGradient>
+            </defs>
+            <circle cx="20" cy="20" r="18" fill="url(#gMark)" opacity="0.12"/>
+            <path d="M20 7C12.8 7 7 12.8 7 20s5.8 13 13 13c5.6 0 10.4-3.5 12.2-8.5" fill="none" stroke="url(#gMark)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M13 20.5h3.2l2.2-5 3.1 9.2 2.1-4.2H27" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="29.5" cy="11.5" r="2.6" fill="#2563eb"/>
+          </svg>
           Gestra
         </a>
         <div class="nav-links">
@@ -419,10 +442,11 @@
             <label class="field">72h Systolic Slope (mmHg)<input id="fSlope" type="number" step="0.1" value="1.0" /></label>
           </div>
           <div class="symptom-list" id="symptomList"></div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
             <button class="btn btn-primary" id="runTriageBtn">Save Check-In to 14-Day Chart</button>
             <button class="btn btn-secondary" id="openPdfQuick">Export OB-GYN PDF</button>
           </div>
+          <div class="save-feedback" id="saveFeedback"></div>
         </div>
 
         <div class="card">
@@ -650,8 +674,9 @@
         .join('');
 
       if (saveToLog) {
+        const dayLabel = `Day ${history.length * 2 + 1}`;
         history.push({
-          day: `Day ${history.length * 2 + 1}`,
+          day: dayLabel,
           systolic: input.systolic,
           diastolic: input.diastolic,
           heartRate: input.heartRate,
@@ -662,6 +687,16 @@
         if (history.length > 14) history.shift();
         localStorage.setItem('gestra_history_v1', JSON.stringify(history));
         renderTrendsAndReport(true);
+        const btn = $('runTriageBtn');
+        btn.textContent = 'Saved to Chart';
+        btn.style.background = '#15803d';
+        const fb = $('saveFeedback');
+        fb.innerHTML = `Saved ${dayLabel} (${input.systolic}/${input.diastolic} mmHg · ${res.riskLevel} Risk). <a href="#trends">View on 14-day chart</a>`;
+        fb.classList.add('show');
+        setTimeout(() => {
+          btn.textContent = 'Save Check-In to 14-Day Chart';
+          btn.style.background = '';
+        }, 2000);
       }
     }
 
